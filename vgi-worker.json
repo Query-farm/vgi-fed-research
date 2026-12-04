@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "catalog": "fed_research",
+  "worker": ["bin/vgi-fed-research-worker"],
+  "checks": [
+    {
+      "name": "multiple_batches",
+      "sql": "SELECT count(*), count(DISTINCT source_row), min(source_row), max(source_row) FROM fed_research.data.records('dallas_house_prices', 'da5ade9d76391449c00e', 'HPI')",
+      "rows": [[5000, 5000, 2, 5001]]
+    },
+    {
+      "name": "lossless_source",
+      "sql": "SELECT record_json->>'c0001', record_json->>'c0002', record_json->>'c0004' FROM fed_research.data.records('dallas_house_prices', 'da5ade9d76391449c00e', 'HPI', row_limit := 1)",
+      "rows": [["000000", "9007199254740993", "#N/A"]]
+    },
+    {
+      "name": "provenance",
+      "sql": "SELECT count(DISTINCT source_sha256), bool_and(length(source_sha256)=64), min(retrieved_at)::VARCHAR FROM fed_research.data.records('dallas_house_prices', 'da5ade9d76391449c00e', 'HPI')",
+      "rows": [[1, true, "2026-12-04 12:00:00"]]
+    },
+    {
+      "name": "macro_panel",
+      "sql": "SELECT count(*), count(value), min(transformation_code) FROM fed_research.research.panel_observations('monthly', '5f2284e9950edb91d06c', series_id := 'INDPRO')",
+      "rows": [[3, 2, 5]]
+    },
+    {
+      "name": "nowcast_alignment",
+      "sql": "SELECT count(*), count(value), sum(is_actual::INTEGER) FROM fed_research.research.inflation_nowcasts('month', target_period := '2026-11')",
+      "rows": [[4, 2, 2]]
+    }
+  ]
+}

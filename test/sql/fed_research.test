@@ -1,0 +1,56 @@
+# description: Published data over VGI using synthetic fixtures.
+# group: [fed_research]
+require vgi
+require-env FED_RESEARCH_WORKER
+
+statement ok
+LOAD json;
+
+statement ok
+ATTACH 'fed_research' (TYPE vgi, LOCATION '{FED_RESEARCH_WORKER}');
+
+query I
+SELECT count(*) > 0 FROM fed_research.data.datasets;
+----
+1
+
+query III
+SELECT count(*), min(source_row), max(source_row) FROM fed_research.data.records('dallas_house_prices', 'da5ade9d76391449c00e', 'HPI');
+----
+5000	2	5001
+
+query TTT
+SELECT record_json->>'c0001', record_json->>'c0002', record_json->>'c0004' FROM fed_research.data.records('dallas_house_prices', 'da5ade9d76391449c00e', 'HPI', row_limit := 1);
+----
+000000	9007199254740993	#N/A
+
+query II
+SELECT min(source_row), max(source_row) FROM fed_research.data.records('dallas_house_prices', 'da5ade9d76391449c00e', 'HPI', row_offset := 2047, row_limit := 2);
+----
+2049	2050
+
+statement error
+SELECT * FROM fed_research.data.files('nonexistent');
+----
+<REGEX>:.*Unknown dataset_id.*
+
+query TTI
+SELECT observation_date::VARCHAR, value::VARCHAR, transformation_code FROM fed_research.research.panel_observations('monthly', '5f2284e9950edb91d06c', series_id := 'INDPRO') ORDER BY observation_date;
+----
+1959-01-01	20.5	5
+1959-02-01	NULL	5
+1959-03-01	21.5	5
+
+query TI
+SELECT observation_date::VARCHAR, factor_flag FROM fed_research.research.panel_observations('quarterly', '00f457764e7f8b15a14d', series_id := 'PCDGx') ORDER BY observation_date;
+----
+1959-03-01	1
+1959-06-01	1
+
+query TTTT
+SELECT series_name, update_label, value::VARCHAR, is_actual::VARCHAR FROM fed_research.research.inflation_nowcasts('month', target_period := '2026-11') ORDER BY series_name, point_number;
+----
+Actual CPI Inflation	11/30	NULL	true
+Actual CPI Inflation	12/01	0.3	true
+CPI Inflation	11/30	0.25	false
+CPI Inflation	12/01	NULL	false

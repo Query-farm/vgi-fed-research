@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "catalog": "fed_research",
+  "worker": [
+    "bin/vgi-fed-research-worker"
+  ],
+  "checks": [
+    {
+      "sql": "SELECT count(*) > 700 AND count(value) > 700 AND min(transformation_code) = 5 FROM fed_research.research.panel_observations('monthly', '5f2284e9950edb91d06c', series_id := 'INDPRO')",
+      "rows": [
+        [
+          true
+        ]
+      ]
+    },
+    {
+      "sql": "SELECT count(*) > 100 AND count(value) > 10 FROM fed_research.research.inflation_nowcasts('month')",
+      "rows": [
+        [
+          true
+        ]
+      ]
+    }
+  ]
+}
